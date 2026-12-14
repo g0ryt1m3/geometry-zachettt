@@ -1,3 +1,4 @@
+
 import random
 import streamlit as st
 
@@ -77,9 +78,39 @@ QUESTIONS = {
 }
 
 
+def stem(word):
+    """Грубое отсечение русских окончаний для более мягкой проверки."""
+    w = word.lower().strip(".,;:!?()—-\"'")
+    if len(w) > 5:
+        return w[:-2]
+    if len(w) > 3:
+        return w[:-1]
+    return w
+
+
 def check_kw(txt, kws):
     low = txt.lower()
-    return sum(1 for k in kws if k in low) >= max(1, len(kws) // 2)
+    found = 0
+    for k in kws:
+        k_low = k.lower()
+        if k_low in low:
+            found += 1
+        else:
+            parts = k_low.split()
+            if parts and all(stem(p) in low for p in parts if len(p) > 2):
+                found += 1
+    return found >= max(1, len(kws) // 2)
+
+
+def new_ticket():
+    st.session_state.ticket = (
+        random.choice(QUESTIONS["theory"]),
+        random.choice(QUESTIONS["drawing"]),
+        random.choice(QUESTIONS["proof"])
+    )
+    st.session_state.checked = False
+    st.session_state.num += 1
+    st.session_state.ticket_id = st.session_state.get("ticket_id", 0) + 1
 
 
 mode = st.sidebar.radio("Режим работы:", ["🎓 Сдача по билетам", "📖 Все вопросы и ответы (Шпаргалка)"])
@@ -101,49 +132,43 @@ if mode == "📖 Все вопросы и ответы (Шпаргалка)":
                 st.write(a)
 else:
     if "ticket" not in st.session_state:
+        st.session_state.num = 1
+        st.session_state.passed = 0
+        st.session_state.ticket_id = 0
         st.session_state.ticket = (
             random.choice(QUESTIONS["theory"]),
             random.choice(QUESTIONS["drawing"]),
             random.choice(QUESTIONS["proof"])
         )
         st.session_state.checked = False
-        st.session_state.num = 1
-        st.session_state.passed = 0
 
     st.title(f"📐 Билет №{st.session_state.num}")
     st.caption(f"Сдано билетов за сессию: {st.session_state.passed} | Всего вопросов в базе: {len(QUESTIONS['theory']) + len(QUESTIONS['drawing']) + len(QUESTIONS['proof'])}")
 
     q1, q2, q3 = st.session_state.ticket
+    tid = st.session_state.ticket_id
 
     st.subheader("Вопрос 1 • Теория")
     st.write(q1[0])
-    ans1 = st.text_area("Формулировка:", key=f"in1_{st.session_state.num}", height=80)
+    ans1 = st.text_area("Формулировка:", key=f"in1_{tid}", height=80)
 
     st.subheader("Вопрос 2 • Чертеж")
     st.write(q2[0])
     st.info("Нарисуйте схему на бумаге (обращайте внимание на сплошные и пунктирные линии).")
-    draw_ok = st.checkbox("Мой чертеж совпал с эталоном", key=f"chk_{st.session_state.num}")
+    draw_ok = st.checkbox("Мой чертеж совпал с эталоном", key=f"chk_{tid}")
 
     st.subheader("Вопрос 3 • Задача и обоснование")
     st.write(q3[0])
-    ans3 = st.text_area("Ответ и доказательство:", key=f"in3_{st.session_state.num}", height=80)
+    ans3 = st.text_area("Ответ и доказательство:", key=f"in3_{tid}", height=80)
 
     col1, col2 = st.columns(2)
     with col1:
         if st.button("Проверить билет", type="primary", use_container_width=True):
             st.session_state.checked = True
     with col2:
-        if st.button("Следующий билет ➔", use_container_width=True):
-            if st.session_state.checked and check_kw(ans1, q1[2]) and check_kw(ans3, q3[2]) and draw_ok:
-                st.session_state.passed += 1
-                st.session_state.ticket = (
-                    random.choice(QUESTIONS["theory"]),
-                    random.choice(QUESTIONS["drawing"]),
-                    random.choice(QUESTIONS["proof"])
-                )
-                st.session_state.checked = False
-                st.session_state.num += 1
-                st.rerun()
+        if st.button("🎲 Пропустить / новый билет", use_container_width=True):
+            new_ticket()
+            st.rerun()
 
     if st.session_state.checked:
         st.divider()
@@ -152,3 +177,14 @@ else:
         st.markdown(f"1. {'✅ Верно' if o1 else '⚠️ Проверьте точность'}: {q1[1]}")
         st.markdown(f"2. 📐 Эталон чертежа: {q2[1]}")
         st.markdown(f"3. {'✅ Верно' if o3 else '⚠️ Сверьте логику'}: {q3[1]}")
+
+        passed_now = o1 and o3 and draw_ok
+        if passed_now:
+            st.success("🎉 Билет сдан! Можно брать следующий.")
+        else:
+            st.warning("Билет пока не засчитан (нужно совпадение по теории, задачe и галочка за чертёж). Можно исправить ответ или нажать «🎲 Пропустить / новый билет».")
+
+        if st.button("✅ Зачесть и взять следующий билет ➔", disabled=not passed_now, use_container_width=True):
+            st.session_state.passed += 1
+            new_ticket()
+            st.rerun()
