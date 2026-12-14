@@ -200,7 +200,7 @@ def draw_geometry(num):
             pt(ax, 4.7, 3.6, "K", 0.15, 0)
             ax.plot([2.8, 5.4], [3.6, 3.6], "-", color="#dc2626", lw=2)
 
-    elif num in [47, 48, 55, 61, 63, 65, 69]:
+    elif num in [47, 48, 55, 61, 63, 64, 65, 69]:
         draw_plane(ax, 1, 1.3, 6.5, 2.3, 1.8, "α")
         if num == 47:
             ax.plot([2.5, 6.2], [2.3, 2.3], "k-", lw=2)
@@ -228,6 +228,13 @@ def draw_geometry(num):
             ax.text(6.3, 2.35, "b (вар. 2)", color="#16a34a")
         elif num == 63:
             piercing_line(ax, 3.5, 5.0, 4.8, 2.5, 5.6, 0.5, "a", "")
+        elif num == 64:
+            draw_plane(ax, 1.2, 3.3, 6.0, 1.8, 1.6, "β ∥ α", "#fef3c7", "#d97706")
+            ax.plot([2.8, 6.2], [4.0, 4.6], "-", color="#dc2626", lw=2)
+            ax.plot([2.8, 6.2], [4.6, 4.0], "-", color="#16a34a", lw=2)
+            ax.text(6.3, 4.55, "a", color="#dc2626", fontweight="bold")
+            ax.text(6.3, 3.95, "b", color="#16a34a", fontweight="bold")
+            pt(ax, 4.5, 4.3, "M", 0.12, 0.1)
         elif num == 65:
             ax.plot([2.8, 6.5], [4.7, 4.7], "-", color="#dc2626", lw=2)
             ax.text(6.6, 4.65, "a ∥ α", color="#dc2626", fontweight="bold")
@@ -436,7 +443,6 @@ def make_new_ticket():
     st.session_state.ticket_id = st.session_state.get("ticket_id", 0) + 1
 
 
-# Переключатель сверху — удобно нажимать пальцем на телефоне
 mode = st.radio("Режим:", ["🎓 Сдача по билетам", "📖 Шпаргалка и поиск"], horizontal=True)
 
 if mode == "📖 Шпаргалка и поиск":
